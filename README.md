@@ -12,9 +12,9 @@ loses, 40 plies without a capture draw the game.
 
 ## Design
 
-The readable source is `engine.py` (kept out of the snapshot with
-`.gitignore`); `main.py` is that source packed by the official
-`makefun compress` command (an LZMA payload plus its unpacker).
+The readable source is `engine.py` (kept out of the snapshot).
+The local training tools shorten its identifiers and spacing before
+the official `makefun compress` packs it into `main.py`.
 
 - **Padded bitboard.** Square `i` sits at bit `i + (i + 4) // 8`,
   so each rank takes five bit slots and the spare slot absorbs
@@ -25,20 +25,20 @@ The readable source is `engine.py` (kept out of the snapshot with
   is probed with bit-parallel shifts, and capture sequences are
   built by recursion that removes each jumped piece at once,
   which is exactly what the rules do.
-- **Search.** Negamax alpha-beta with a transposition table (its
-  key includes the no-capture count once a draw is inside the
-  horizon), mate scores normalised by ply, PVS with LMR on late
-  quiet moves, history ordering, and a capture-only quiescence
-  search so no leaf is a position with a capture pending.
-- **Determinism.** Iterative deepening runs under a fixed node
-  budget, never a clock: 14,000 / 18,000 / 22,000 nodes by game
-  phase, counted cumulatively over the whole move, and a large
-  250,000-node, depth-64 budget when at most three pieces remain.
-  The same position always gets the same move.
-- **Evaluation.** Man 100 plus an advancement table, king 155
-  plus centrality, a double-bridge bonus, chain/support bonuses,
-  mobility, a trade term that grows as pieces come off, and a
-  distance term when a lone man faces kings.
+- **Search.** Negamax alpha-beta with PVS, late quiet-move
+  reductions, history ordering and compulsory-capture quiescence.
+  The next iteration can keep an improved root move even when it
+  runs out of nodes before all its siblings finish.
+- **Determinism.** The node allowance depends on the current board
+  and its search, never elapsed time or earlier calls. The TT,
+  move cache and history belong to one decision.
+- **Evaluation.** A quantized piece/square network scores both
+  colours in packed integer lanes. Its linear residual accounts
+  for square, relative material, mobility, tempo and back rank.
+- **Endgames.** A retrograde pass at startup solves every legal
+  two- and three-piece placement with both colours present. It
+  measures distance to a capture or terminal, respecting the
+  40-ply draw, including when a larger search trades down.
 
 ## Credit
 
