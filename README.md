@@ -17,8 +17,8 @@ The local training tools shorten its identifiers and spacing before
 the official `makefun compress` packs it into `main.py`.
 
 - **Padded bitboard.** Square `i` sits at bit `i + (i + 4) // 8`,
-  so each rank takes five bit slots and the spare slot absorbs
-  most edge wraps. Four bitboards hold black men, black kings,
+  so two ranks fit in nine bits and the gap absorbs most edge
+  wraps. Four bitboards hold black men, black kings,
   white men and white kings.
 - **Successor-state movegen.** A move directly produces the next
   position's bitboards; there is no make/unmake. Capture existence
@@ -32,9 +32,10 @@ the official `makefun compress` packs it into `main.py`.
 - **Determinism.** The node allowance depends on the current board
   and its search, never elapsed time or earlier calls. The TT,
   move cache and history belong to one decision.
-- **Evaluation.** A quantized piece/square network scores both
-  colours in packed integer lanes. Its linear residual accounts
-  for square, relative material, mobility, tempo and back rank.
+- **Evaluation.** Two colour views share 24 quantized ReLUs. Each
+  unit sees one piece type square by square and the others in rank
+  bands. The output depends on material phase and whose turn it
+  is, with a linear piece-square residual.
 - **Endgames.** A retrograde pass at startup solves every legal
   two- and three-piece placement with both colours present. It
   measures distance to a capture or terminal, respecting the
